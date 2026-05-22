@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Category {
+  id       String    @id
+  name     String
+  products Product[]
+}
+
+model Product {
+  id           Int       @id @default(autoincrement())
+  name         String
+  description  String?
+  price        Int
+  costPrice    Int       @default(0)  // HPP (Harga Pokok Penjualan) per item
+  priceDisplay String?
+  image        String?
+  isBestSeller Boolean   @default(false)
+  category     Category  @relation(fields: [categoryId], references: [id])
+  categoryId   String
+}
+
+model Material {
+  id    Int    @id @default(autoincrement())
+  name  String
+  unit  String
+  stock Int    @default(0)
+}
+
+model Sale {
+  id            Int        @id @default(autoincrement())
+  date          DateTime   @default(now())
+  omset         Float
+  labaKotor     Float
+  labaBersih    Float
+  discount      Float      @default(0)
+  paymentMethod String     @default("cash")
+  orderType     String     @default("dine-in")  // "dine-in" or "takeaway"
+  tableNumber   String?
+  userId        Int?
+  userName      String?    // Store kasir name for audit trail
+  items         SaleItem[]
+}
+
+model SaleItem {
+  id        Int    @id @default(autoincrement())
+  saleId    Int
+  sale      Sale   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId Int
+  name      String
+  quantity  Int
+  price     Int
+  costPrice Int    @default(0) // HPP snapshot at time of sale
+}
+
+model User {
+  id    Int    @id @default(autoincrement())
+  name  String
+  pin   String
+  role  String @default("kasir") // "owner" or "kasir"
+}
